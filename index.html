@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商品画像ロゴエディター</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#203238;background:#f5f7f8;font:14px/1.6 system-ui,"Yu Gothic",sans-serif;--green:#08695f;--line:#dae2e4}
+header,main{max-width:990px;margin:auto;padding:0 22px}
+header,.row,button,.file{display:flex;align-items:center;gap:10px}
+header{padding-block:28px 20px}
+h1{font-size:20px;margin:0;letter-spacing:.04em}
+h2{font-size:15px;margin:0}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+header svg{background:var(--green);color:white;padding:8px;width:38px;height:38px;border-radius:11px}
+main{display:grid;grid-template-columns:1.35fr 1fr;gap:18px;padding-bottom:30px}
+section{background:white;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 4px 14px #22333305}
+.row{justify-content:space-between}
+.preview{display:flex;flex-direction:column}
+.preview .row{padding:17px 21px}
+small,#status,.hint{color:#607178;font-size:12px}
+.stage{background:radial-gradient(#ced9dd .8px,transparent 1px) 0 0/14px 14px,#ebeff1;display:grid;place-items:center;flex:1;padding:30px 16px}
+.paper{position:relative;width:min(330px,100%);aspect-ratio:330/420;background:white;box-shadow:0 5px 20px #132c3820}
+canvas{display:block;width:100%;height:auto}
+canvas.ready{cursor:grab;touch-action:none}
+canvas.ready:active{cursor:grabbing}
+button,input,select{font:inherit;color:inherit;accent-color:var(--green)}
+button,select,input[type=number]{border:1px solid var(--line);border-radius:9px;background:white;height:39px;justify-content:center;cursor:pointer}
+button:hover,.file:hover,.over,button[aria-pressed=true]{color:var(--green);border-color:var(--green);background:#edf8f5}
+button[aria-pressed=true]{box-shadow:inset 0 0 0 1px}
+#empty{position:absolute;inset:0;width:100%;height:100%;border:none;border-radius:0;flex-direction:column;color:var(--green);font-weight:600}
+#empty svg{width:55px;height:55px;stroke-width:1.1;margin-bottom:6px}
+#empty small{font-weight:400}
+[hidden]{display:none!important}
+.hint{text-align:center;padding:15px 6px}
+aside{padding:20px 22px}
+fieldset{padding:0;margin:0;border:none;min-width:0}
+.group{padding-bottom:18px;margin-bottom:18px;border-bottom:1px solid var(--line)}
+.file{width:100%;height:62px;padding:9px 13px;border:1px dashed #aebec2;margin-top:10px;justify-content:start;text-align:left}
+.file>span{flex:1;min-width:0}
+.file small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file svg,.file img{width:38px;height:38px;object-fit:contain;background:#eff4f5;border-radius:7px;padding:7px;color:#45636b}
+.file img{padding:2px}
+.file em,#reset{font:600 12px system-ui;color:var(--green)}
+#reset{border:0;height:24px}
+.corners,.pair{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:13px 0 17px}
+.corners button{gap:4px;padding:0}
+.corners svg{width:16px}
+input[type=range]{width:100%;margin:12px 0;cursor:pointer}
+input[type=number]{width:73px;cursor:text;padding:0 6px;text-align:center;margin-right:4px}
+.pair{grid-template-columns:1fr 1fr;margin:0;gap:12px}
+.pair input{width:100%;margin-top:5px}
+select{padding:0 10px}
+#save{width:100%;background:var(--green);color:white;font-weight:600;height:47px;margin-top:14px;border:0}
+#save:hover{background:#065049}
+#save:disabled{background:#728c8a;cursor:default}
+#status{text-align:center;margin-top:10px}
+#status.error{color:#ac3b22}
+:focus-visible{outline:3px solid #45b8ac;outline-offset:2px}
+@media(max-width:790px){main{grid-template-columns:1fr}header,main{max-width:530px;padding-inline:12px}aside{padding:16px}header{padding-block:15px}h1{font-size:17px}.stage{padding:15px}.paper{width:min(330px,100%,34vh)}}
+</style>
+<header><svg viewBox="0 0 24 24"><path d="M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><h1>商品画像ロゴエディター</h1></header>
+<main>
+<section class="preview">
+<div class="row"><h2>プレビュー</h2><small>330 × 420 px</small></div>
+<div class="stage" id="stage"><div class="paper">
+<canvas id="view" width="330" height="420" tabindex="0" aria-label="合成画像。矢印キーでロゴを移動"></canvas>
+<button id="empty"><svg viewBox="0 0 32 32"><rect x="3" y="5" width="25" height="22" rx="3"/><circle cx="11" cy="12" r="2.5"/><path d="M4 24l6-6 4 4 7-8 7 8"/></svg>商品画像を選択<small>またはここにドロップ</small></button>
+</div></div>
+<div class="hint">ロゴをドラッグして移動できます。矢印キーで1pxずつ調整。</div>
+</section>
+<section><aside>
+<div class="group">
+<div class="row"><h2>画像を読み込む</h2><small>JPEG / PNG</small></div>
+<div id="files"></div>
+</div>
+<fieldset class="group">
+<div class="row"><h2>ロゴの配置</h2><button id="reset">初期配置に戻す</button></div>
+<div class="corners"></div>
+<label class="row">ロゴの幅<span><input type="number" id="width" min="1" max="330" value="90">px</span></label>
+<input type="range" min="1" max="330" value="90" id="scale" aria-label="ロゴの幅">
+<div class="pair"><label><span id="horizontal">左</span>から（px）<input type="number" min="0" id="x" value="12"></label><label><span id="vertical">上</span>から（px）<input type="number" min="0" id="y" value="12"></label></div>
+</fieldset>
+<div class="row"><h2>書き出し形式</h2><select id="format" aria-label="書き出し形式"><option value="png">PNG</option><option value="jpeg">JPEG（白背景）</option></select></div>
+<button id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>画像をダウンロード</button>
+<div id="status" role="status">画像は端末内で処理されます。</div>
+</aside></section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'),ctx=canvas.getContext('2d');
+const W=330,H=420, images=[], tickets=[0,0], pending=[false,false];
+let corner=0,w=90,h=0,x=12,y=12,drag=null,base='product',warning='';
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,Math.round(v)));
+function notice(msg='',error=false){
+ $('status').textContent=msg||warning||'画像は端末内で処理されます。';
+ $('status').classList.toggle('error',error);
+}
+function dropZone(area,i){
+ area.ondragover=e=>{e.preventDefault();area.classList.add('over')};
+ area.ondragleave=()=>area.classList.remove('over');
+ area.ondrop=e=>{e.preventDefault();area.classList.remove('over');load(i,e.dataTransfer.files[0])};
+}
+window.ondragover=window.ondrop=e=>e.preventDefault();
+['商品画像','ブランドロゴ'].forEach((name,i)=>{
+ const input=document.createElement('input'),btn=document.createElement('button');
+ input.type='file';input.accept='image/png,image/jpeg';input.hidden=true;
+ input.onchange=()=>{load(i,input.files[0]);input.value=''};
+ btn.className='file';
+ btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span><b>'+name+'</b><small>選択またはドロップ</small></span><em>選択</em>';
+ btn.onclick=()=>input.click();
+ $('files').append(input,btn);dropZone(btn,i);
+ if(!i)$('empty').onclick=btn.onclick;
+});
+dropZone($('stage'),0);
+async function load(i,file){
+ if(!file)return;
+ const token=++tickets[i],url=URL.createObjectURL(file),img=new Image();
+ pending[i]=true;draw();
+ try{
+  if(!['image/png','image/jpeg'].includes(file.type))throw Error();
+  img.src=url;await img.decode();
+  if(token!==tickets[i])return;
+  images[i]=img;
+  const btn=document.querySelectorAll('.file')[i];
+  img.alt='';btn.firstElementChild.replaceWith(img);
+  btn.querySelector('small').textContent=file.name;
+  btn.querySelector('em').textContent='変更';
+  if(i===0){
+   base=file.name.replace(/\.[^.]+$/,'');
+   warning=img.naturalWidth===W&&img.naturalHeight===H?'':'商品画像を縦横比を保って中央に合わせました。';
+  }
+  notice();
+ }catch{if(token===tickets[i])notice('読み込みに失敗しました。JPEGかPNGを選んでください。',true)}
+ finally{URL.revokeObjectURL(url);if(token===tickets[i]){pending[i]=false;draw()}}
+}
+['左上','右上','左下','右下'].forEach((label,i)=>{
+ const btn=document.createElement('button');
+ btn.innerHTML='<svg viewBox="0 0 16 16"><path d="M3 12V3h9" transform="rotate('+[0,90,270,180][i]+' 8 8)"/></svg>'+label;
+ btn.onclick=()=>{corner=i;draw()};
+ document.querySelector('.corners').append(btn);
+});
+function position(){
+ return [corner&1?W-w-x:x,corner&2?H-h-y:y];
+}
+function draw(){
+ const [photo,logo]=images;
+ const ratio=logo?logo.naturalHeight/logo.naturalWidth:1;
+ const max=Math.max(1,Math.min(W,Math.floor(H/ratio)));
+ w=clamp(w,1,max);h=clamp(w*ratio,1,H);
+ x=clamp(x,0,W-w);y=clamp(y,0,H-h);
+ for(const [id,v,m] of [['x',x,W-w],['y',y,H-h],['width',w,max],['scale',w,max]]){
+  $(id).max=m;$(id).value=v;
+ }
+ $('horizontal').textContent=corner&1?'右':'左';
+ $('vertical').textContent=corner&2?'下':'上';
+ document.querySelectorAll('.corners button').forEach((b,i)=>b.setAttribute('aria-pressed',i===corner));
+ $('empty').hidden=!!photo||!!logo;
+ $('save').disabled=!photo||!logo||pending.some(Boolean);
+ canvas.classList.toggle('ready',!!logo);
+ ctx.clearRect(0,0,W,H);ctx.imageSmoothingQuality='high';
+ if($('format').value==='jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H)}
+ if(photo){
+  const s=Math.min(W/photo.naturalWidth,H/photo.naturalHeight);
+  const a=Math.round(photo.naturalWidth*s),b=Math.round(photo.naturalHeight*s);
+  ctx.drawImage(photo,Math.floor((W-a)/2),Math.floor((H-b)/2),a,b);
+ }
+ if(logo)ctx.drawImage(logo,...position(),w,h);
+}
+$('scale').oninput=e=>{w=+e.target.value;draw()};
+for(const id of ['width','x','y']){
+ const el=$(id);
+ el.onchange=()=>{if(el.value!==''){
+  if(id==='width')w=+el.value;else if(id==='x')x=+el.value;else y=+el.value;
+ }draw()};
+ el.onkeydown=e=>{if(e.key==='Enter')el.blur()};
+}
+$('reset').onclick=()=>{corner=0;w=90;x=y=12;draw()};
+$('format').onchange=draw;
+function point(e){
+ const r=canvas.getBoundingClientRect();
+ return [(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height];
+}
+function move(a,b){
+ x=corner&1?W-w-a:a;y=corner&2?H-h-b:b;draw();
+}
+canvas.onpointerdown=e=>{
+ if(!images[1]||drag)return;
+ const [a,b]=point(e),[l,t]=position();
+ if(a<l||a>l+w||b<t||b>t+h)return;
+ canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,dx:a-l,dy:b-t};
+};
+canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const [a,b]=point(e);move(a-drag.dx,b-drag.dy);
+};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onkeydown=e=>{
+ const delta={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+ if(!delta||!images[1])return;
+ e.preventDefault();const [a,b]=position(),step=e.shiftKey?10:1;
+ move(a+delta[0]*step,b+delta[1]*step);
+};
+$('save').onclick=()=>{
+ const fmt=$('format').value,name=base+'_logo.'+(fmt==='png'?'png':'jpg');
+ canvas.toBlob(blob=>{
+  if(!blob)return notice('書き出しに失敗しました。',true);
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(blob);link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ },'image/'+fmt,.98);
+};
+draw();
+</script>
+</html>
